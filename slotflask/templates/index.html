@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>選擇機台 - 幸運拉霸</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="top-bar">
+    <span>玩家：{{ user.username }}</span>
+    <span>Normal：${{ "{:,}".format(user.normal_balance) }}</span>
+    <span>Test：${{ "{:,}".format(user.test_balance) }} / 無限玩</span>
+    <a href="{{ url_for('auth.logout') }}">登出</a>
+    <a href="{{ url_for('topup.topup_page') }}">點數加值</a>
+    <a href="{{ url_for('topup.admin_topups') }}">加值紀錄</a>
+</div>
+
+<div class="slot-card">
+    <div class="slot-title">
+        <h1>幸　運　拉　霸</h1>
+        <p>LUCKY SLOT MACHINE</p>
+    </div>
+
+    <div class="jackpot-box">
+        <div class="jackpot-label">JACKPOT</div>
+        <div class="jackpot-money" id="jackpotDisplay">${{ "{:,}".format(jackpot_amount) }}</div>
+    </div>
+
+    <h2 class="center-title">請選擇機台</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash">
+                {% for msg in messages %}
+                    <p>{{ msg }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <form class="machine-form" action="{{ url_for('game.start') }}" method="post">
+        <button class="machine-button normal-machine" type="submit" name="mode" value="normal">
+            🎰 Normal 正常機
+        </button>
+
+        <button class="machine-button test-machine" type="submit" name="mode" value="test">
+            🧪 Test 測試機
+        </button>
+    </form>
+
+    <div class="info-box">
+        <p><strong>Normal：</strong>初始 $10000，會扣除下注金額，Jackpot 會隨下注增加。</p>
+        <p><strong>Test：</strong>初始顯示 $10000，不扣餘額，可以無限測試，不影響 Jackpot。</p>
+    </div>
+</div>
+
+<script>
+    function formatNumber(num) {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    function pollJackpot() {
+        fetch("/api/jackpot")
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.ok) {
+                    var el = document.getElementById("jackpotDisplay");
+                    if (el) {
+                        el.textContent = "$" + formatNumber(data.amount);
+                    }
+                }
+            })
+            .catch(function() {});
+    }
+
+    setInterval(pollJackpot, 3000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>加值紀錄 - 幸運拉霸</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="top-bar">
+    <span>玩家：{{ user.username }}</span>
+    <a href="{{ url_for('game.index') }}">回機台選單</a>
+    <a href="{{ url_for('topup.topup_page') }}">點數加值</a>
+    <a href="{{ url_for('auth.logout') }}">登出</a>
+</div>
+
+<div class="slot-card">
+
+    <div class="slot-title">
+        <h1>加　值　紀　錄</h1>
+        <p>TOP-UP RECORDS</p>
+    </div>
+
+    <div class="stats-panel">
+        {% if records %}
+            {% for r in records %}
+                <p>
+                    #{{ r.id }}
+                    ｜玩家：{{ r.username }}
+                    ｜金額：{{ r.amount }}
+                    ｜點數：{{ r.coins_added }}
+                    ｜狀態：{{ r.status }}
+                    ｜時間：{{ r.created_at }}
+                </p>
+            {% endfor %}
+        {% else %}
+            <p>目前沒有加值紀錄。</p>
+        {% endif %}
+    </div>
+
+</div>
+
+</body>
+</html>

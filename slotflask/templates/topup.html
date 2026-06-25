@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>點數加值 - 幸運拉霸</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="top-bar">
+    <span>玩家：{{ user.username }}</span>
+    <span>Normal 餘額：${{ "{:,}".format(user.normal_balance) }}</span>
+    <a href="{{ url_for('game.index') }}">回機台選單</a>
+    <a href="{{ url_for('game.game') }}">回遊戲</a>
+    <a href="{{ url_for('topup.admin_topups') }}">加值紀錄</a>
+    <a href="{{ url_for('auth.logout') }}">登出</a>
+</div>
+
+<div class="slot-card">
+
+    <div class="slot-title">
+        <h1>點　數　加　值</h1>
+        <p>SIMULATION TOP-UP</p>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash">
+                {% for msg in messages %}
+                    <p>{{ msg }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="info-box">
+        <p>本功能為模擬加值，不接真實金流。</p>
+        <p>加值比例：1 元 = 10 點。</p>
+    </div>
+
+    <form method="post">
+        <label class="form-label">加值金額</label>
+
+        <input
+            type="number"
+            name="amount"
+            min="1"
+            max="100000"
+            step="1"
+            placeholder="輸入加值金額"
+            required
+        >
+
+        <button type="submit" class="main-button">
+            確認加值
+        </button>
+    </form>
+
+    <div class="auto-panel">
+        <label class="form-label">快速加值</label>
+
+        <div class="quick-topup-row">
+            <button type="button" class="quick-topup" data-amount="100">$100</button>
+            <button type="button" class="quick-topup" data-amount="300">$300</button>
+            <button type="button" class="quick-topup" data-amount="500">$500</button>
+            <button type="button" class="quick-topup" data-amount="1000">$1000</button>
+        </div>
+
+        <div class="auto-status" id="topupStatus">
+            目前點數：{{ "{:,}".format(user.normal_balance) }}
+        </div>
+    </div>
+
+    <div class="stats-panel">
+        <h3>我的加值紀錄</h3>
+
+        {% if records %}
+            {% for r in records %}
+                <p>
+                    #{{ r.id }}
+                    ｜金額：{{ r.amount }}
+                    ｜點數：{{ r.coins_added }}
+                    ｜狀態：{{ r.status }}
+                    ｜時間：{{ r.created_at }}
+                </p>
+            {% endfor %}
+        {% else %}
+            <p>目前沒有加值紀錄。</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+    async function apiTopup(amount) {
+        const res = await fetch("{{ url_for('topup.topup_api') }}", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                amount: amount
+            })
+        });
+
+        const data = await res.json();
+
+        alert(data.message);
+
+        if (data.ok) {
+            document.getElementById("topupStatus").innerText =
+                "目前點數：" + data.current_balance;
+
+            location.reload();
+        }
+    }
+
+    document.querySelectorAll(".quick-topup").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+            const amount = Number(this.dataset.amount);
+            apiTopup(amount);
+        });
+    });
+</script>
+
+</body>
+</html>

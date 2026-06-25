@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>年齡驗證 - 幸運拉霸</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- 年齡驗證遮罩 -->
+<div class="age-overlay" id="ageOverlay">
+    <div class="age-modal">
+        <div class="age-icon">🔞</div>
+        <h1 class="age-title">年齡驗證</h1>
+        <p class="age-desc">本網站含有博弈相關內容，僅限成年人瀏覽。</p>
+        <p class="age-question">請問您是否已年滿 18 歲？</p>
+
+        <div class="age-buttons">
+            <form action="{{ url_for('age.verify') }}" method="post" style="display:inline">
+                <input type="hidden" name="answer" value="yes">
+                <button type="submit" class="age-btn age-btn-yes">✅ 是，我已成年</button>
+            </form>
+
+            <form action="{{ url_for('age.verify') }}" method="post" style="display:inline">
+                <input type="hidden" name="answer" value="no">
+                <button type="submit" class="age-btn age-btn-no">❌ 否，我未滿 18 歲</button>
+            </form>
+        </div>
+
+        <p class="age-warning">請依照當地法律規範使用本網站。</p>
+    </div>
+</div>
+
+</body>
+</html>

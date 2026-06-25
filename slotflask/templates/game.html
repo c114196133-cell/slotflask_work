@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>幸運拉霸</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="top-bar">
+    <span>玩家：{{ user.username }}</span>
+
+    {% if mode == "normal" %}
+        <span>Normal 餘額：${{ "{:,}".format(current_balance) }}</span>
+    {% else %}
+        <span>Test 試玩金：${{ "{:,}".format(current_balance) }} / 無限玩</span>
+    {% endif %}
+
+    <a href="{{ url_for('game.reset') }}">重新選擇機台</a>
+    <a href="{{ url_for('topup.topup_page') }}">點數加值</a>
+    <a href="{{ url_for('auth.logout') }}">登出</a>
+</div>
+
+<div class="slot-card">
+
+    <div class="slot-title">
+        <h1>幸　運　拉　霸</h1>
+        <p>LUCKY SLOT MACHINE</p>
+    </div>
+
+    <div class="jackpot-box">
+        <div class="jackpot-label">JACKPOT</div>
+        <div class="jackpot-money" id="jackpotDisplay">${{ "{:,}".format(jackpot_amount) }}</div>
+    </div>
+
+    {% if mode == "normal" %}
+        <div class="machine-mode">
+            🎰 Normal 正常機 ｜ 目前累計已玩 <strong>{{ stats.rounds }}</strong> 局
+        </div>
+
+        <div class="probability-panel">
+            <div class="probability-title">📊 當前各獎項中獎機率 📊</div>
+            <div class="probability-grid">
+                <div class="prob-item"><span class="prob-symbol">⭐</span> Jackpot: <span class="prob-val">{{ "%.3f"|format(probs.jackpot) }}%</span></div>
+                <div class="prob-item"><span class="prob-symbol">🔔</span> 鈴鐺: <span class="prob-val">{{ "%.2f"|format(probs.bell) }}%</span></div>
+                <div class="prob-item"><span class="prob-symbol">🍌</span> 香蕉: <span class="prob-val">{{ "%.2f"|format(probs.banana) }}%</span></div>
+                <div class="prob-item"><span class="prob-symbol">🍊</span> 橘子: <span class="prob-val">{{ "%.2f"|format(probs.orange) }}%</span></div>
+                <div class="prob-item"><span class="prob-symbol">🍉</span> 西瓜: <span class="prob-val">{{ "%.2f"|format(probs.watermelon) }}%</span></div>
+                <div class="prob-item"><span class="prob-symbol">🍋</span> 檸檬: <span class="prob-val">{{ "%.2f"|format(probs.lemon) }}%</span></div>
+                <div class="prob-item"><span class="prob-symbol">🍒</span> 櫻桃: <span class="prob-val">{{ "%.2f"|format(probs.cherry) }}%</span></div>
+            </div>
+            <div class="probability-footer">總中獎機率: <span class="prob-total">{{ "%.2f"|format(probs.total) }}%</span></div>
+        </div>
+    {% else %}
+        <div class="machine-mode">
+            🧪 Test 測試機｜無限試玩，不扣餘額，不累積 Jackpot
+        </div>
+
+        <div class="probability-panel test-prob-panel">
+            <div class="probability-title">🧪 測試機中獎機率 🧪</div>
+            <div class="probability-footer">總中獎機率: <span class="prob-total">{{ "%.2f"|format(probs.total) }}%</span></div>
+        </div>
+    {% endif %}
+
+    <div class="reel-window">
+        <div class="gold-line"></div>
+
+        <div class="reel" id="reel1">
+            {% if row %}
+                {{ row[0] }}
+            {% else %}
+                🍒
+            {% endif %}
+        </div>
+
+        <div class="reel" id="reel2">
+            {% if row %}
+                {{ row[1] }}
+            {% else %}
+                🍋
+            {% endif %}
+        </div>
+
+        <div class="reel" id="reel3">
+            {% if row %}
+                {{ row[2] }}
+            {% else %}
+                🍊
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="hint-text">按下 SPIN 開始！</div>
+
+    {% if message %}
+        <div class="result-message">
+            {{ message }}
+        </div>
+    {% endif %}
+
+    <div class="money-row">
+        <div class="money-box">
+            {% if mode == "normal" %}
+                <span>Normal 餘額</span>
+            {% else %}
+                <span>Test 試玩金</span>
+            {% endif %}
+            <strong>${{ "{:,}".format(current_balance) }}</strong>
+        </div>
+
+        <div class="money-box">
+            <span>總贏得</span>
+            <strong>${{ "{:,}".format(stats.total_win) }}</strong>
+        </div>
+    </div>
+
+    <form action="{{ url_for('game.game') }}" method="post" id="spinForm">
+
+        <label class="form-label">BASE BET</label>
+
+        <div class="bet-row">
+            <input
+                type="number"
+                id="baseBet"
+                value="10"
+                min="1"
+                required
+            >
+
+            <button type="button" class="small-bet" data-bet="10">$10</button>
+            <button type="button" class="small-bet" data-bet="50">$50</button>
+            <button type="button" class="small-bet" data-bet="100">$100</button>
+            <button type="button" class="small-bet" data-bet="500">$500</button>
+        </div>
+
+        <div class="multiplier-row">
+            <label>下注倍率</label>
+
+            <select id="multiplier">
+                <option value="1">× 1</option>
+                <option value="2">× 2</option>
+                <option value="5">× 5</option>
+                <option value="10">× 10</option>
+            </select>
+        </div>
+
+        <div class="actual-bet">
+            實際下注：
+            <strong>$<span id="actualBetText">10</span></strong>
+        </div>
+
+        <input type="hidden" name="bet" id="realBetInput" value="10">
+
+        <button type="submit" class="spin-button" id="spinButton">
+            SPIN 拉霸！
+        </button>
+    </form>
+
+    <div class="auto-panel">
+        <label class="form-label">AUTO SPIN</label>
+
+        <div class="auto-row">
+            <select id="autoSpinCount">
+                <option value="5">自動 5 次</option>
+                <option value="10">自動 10 次</option>
+                <option value="20">自動 20 次</option>
+                <option value="50">自動 50 次</option>
+                <option value="100">自動 100 次</option>
+            </select>
+
+            <button type="button" class="auto-button" id="autoSpinButton">
+                ⚡ 開始自動轉
+            </button>
+        </div>
+
+        <button type="button" class="stop-auto-button" id="stopAutoButton">
+            停止自動轉
+        </button>
+
+        <div class="auto-status" id="autoStatus">
+            自動轉：未啟動
+        </div>
+    </div>
+
+    {% if mode == "normal" and current_balance <= 0 %}
+        <p class="danger">你的 Normal 餘額不足，可以補充測試金。</p>
+        <a class="refill-button" href="{{ url_for('auth.refill') }}">補充 10000 Normal 測試金</a>
+    {% endif %}
+
+    <div class="stats-panel">
+        <h3>目前機台統計</h3>
+        <p>遊戲次數：{{ stats.rounds }}</p>
+        <p>勝利次數：{{ stats.wins }}</p>
+        <p>失敗次數：{{ stats.losses }}</p>
+        <p>總下注：{{ "{:,}".format(stats.total_bet) }}</p>
+        <p>總獲得：{{ "{:,}".format(stats.total_win) }}</p>
+        <p>淨收益：{{ "{:,}".format(stats.profit) }}</p>
+        <p>Jackpot 中獎次數：{{ stats.jackpot_hits }}</p>
+    </div>
+
+</div>
+
+<script>
+    const finalRow = {{ row|tojson }};
+    const symbols = ["🍒", "🍋", "🍊", "🍉", "🍌", "🔔", "⭐"];
+
+    const reel1 = document.getElementById("reel1");
+    const reel2 = document.getElementById("reel2");
+    const reel3 = document.getElementById("reel3");
+
+    const baseBet = document.getElementById("baseBet");
+    const multiplier = document.getElementById("multiplier");
+    const actualBetText = document.getElementById("actualBetText");
+    const realBetInput = document.getElementById("realBetInput");
+
+    const form = document.getElementById("spinForm");
+    const spinButton = document.getElementById("spinButton");
+
+    const autoSpinCount = document.getElementById("autoSpinCount");
+    const autoSpinButton = document.getElementById("autoSpinButton");
+    const stopAutoButton = document.getElementById("stopAutoButton");
+    const autoStatus = document.getElementById("autoStatus");
+
+    function randomSymbol() {
+        return symbols[Math.floor(Math.random() * symbols.length)];
+    }
+
+    function saveBetSettings() {
+        localStorage.setItem("slot_base_bet", baseBet.value);
+        localStorage.setItem("slot_multiplier", multiplier.value);
+    }
+
+    function loadBetSettings() {
+        const savedBaseBet = localStorage.getItem("slot_base_bet");
+        const savedMultiplier = localStorage.getItem("slot_multiplier");
+
+        if (savedBaseBet) {
+            baseBet.value = savedBaseBet;
+        }
+
+        if (savedMultiplier) {
+            multiplier.value = savedMultiplier;
+        }
+    }
+
+    function updateActualBet() {
+        let bet = parseInt(baseBet.value || 0);
+        let multi = parseInt(multiplier.value || 1);
+        let actual = bet * multi;
+
+        if (actual < 1) {
+            actual = 1;
+        }
+
+        actualBetText.textContent = actual;
+        realBetInput.value = actual;
+
+        saveBetSettings();
+    }
+
+    function getAutoRemaining() {
+        return parseInt(localStorage.getItem("slot_auto_remaining") || "0");
+    }
+
+    function setAutoRemaining(count) {
+        localStorage.setItem("slot_auto_remaining", count);
+    }
+
+    function stopAutoSpin() {
+        setAutoRemaining(0);
+        autoStatus.textContent = "自動轉：已停止";
+        autoSpinButton.disabled = false;
+        spinButton.disabled = false;
+    }
+
+    function updateAutoStatus() {
+        const remaining = getAutoRemaining();
+
+        if (remaining > 0) {
+            autoStatus.textContent = "自動轉剩餘：" + remaining + " 次";
+        } else {
+            autoStatus.textContent = "自動轉：未啟動";
+        }
+    }
+
+    baseBet.addEventListener("input", updateActualBet);
+    multiplier.addEventListener("change", updateActualBet);
+
+    document.querySelectorAll(".small-bet").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+            baseBet.value = this.dataset.bet;
+            updateActualBet();
+        });
+    });
+
+    form.addEventListener("submit", function() {
+        updateActualBet();
+        spinButton.disabled = true;
+        spinButton.textContent = "轉動中...";
+    });
+
+    autoSpinButton.addEventListener("click", function() {
+        updateActualBet();
+
+        const count = parseInt(autoSpinCount.value || "5");
+        setAutoRemaining(count);
+
+        autoStatus.textContent = "自動轉剩餘：" + count + " 次";
+        autoSpinButton.disabled = true;
+
+        form.submit();
+    });
+
+    stopAutoButton.addEventListener("click", function() {
+        stopAutoSpin();
+    });
+
+    function playSpinAnimation(finalResult, callback) {
+        if (!finalResult) {
+            if (callback) {
+                callback();
+            }
+            return;
+        }
+
+        spinButton.disabled = true;
+        spinButton.textContent = "轉動中...";
+
+        let count = 0;
+        const maxCount = 35;
+
+        const interval = setInterval(function() {
+            reel1.textContent = randomSymbol();
+            reel2.textContent = randomSymbol();
+            reel3.textContent = randomSymbol();
+
+            count++;
+
+            if (count >= maxCount) {
+                clearInterval(interval);
+
+                reel1.textContent = finalResult[0];
+                reel2.textContent = finalResult[1];
+                reel3.textContent = finalResult[2];
+
+                spinButton.disabled = false;
+                spinButton.textContent = "SPIN 拉霸！";
+
+                if (callback) {
+                    callback();
+                }
+            }
+        }, 55);
+    }
+
+    function continueAutoSpinAfterResult() {
+        let remaining = getAutoRemaining();
+
+        if (remaining > 0 && finalRow) {
+            remaining = remaining - 1;
+            setAutoRemaining(remaining);
+            updateAutoStatus();
+
+            if (remaining > 0) {
+                setTimeout(function() {
+                    updateActualBet();
+                    form.submit();
+                }, 700);
+            } else {
+                autoSpinButton.disabled = false;
+                autoStatus.textContent = "自動轉：已完成";
+            }
+        }
+    }
+
+    loadBetSettings();
+    updateActualBet();
+    updateAutoStatus();
+
+    playSpinAnimation(finalRow, continueAutoSpinAfterResult);
+
+    // Jackpot 即時更新
+    function formatNumber(num) {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    function pollJackpot() {
+        fetch("/api/jackpot")
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.ok) {
+                    var el = document.getElementById("jackpotDisplay");
+                    if (el) {
+                        el.textContent = "$" + formatNumber(data.amount);
+                    }
+                }
+            })
+            .catch(function() {});
+    }
+
+    setInterval(pollJackpot, 3000);
+</script>
+
+<script src="{{ url_for('static', filename='audio.js') }}"></script>
+
+</body>
+</html>
